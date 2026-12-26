@@ -1,0 +1,15 @@
+# installed and built files
+node_modules/
+dist/
+
+# local only: screenshots, large source images, AI tool folders
+screenshots/
+art/raw/
+art/test/
+.claude/
+.agents/
+skills-lock.json
+
+# never publish secrets
+.env
+.env.*

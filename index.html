@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07102B" />
+  <title>Anca Magui · software engineer &amp; research student</title>
+  <meta name="description" content="Anca Magui, software engineer and research student." />
+  <link rel="canonical" href="https://ancamagui.dev/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ancamagui.dev/" />
+  <meta property="og:title" content="hi, i'm Anca" />
+  <meta property="og:description" content="Software engineer and research student." />
+  <meta property="og:image" content="https://ancamagui.dev/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Wooden sailboats and cherry blossom on a dark blue sea, around the words: hi, i'm Anca" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="/ocean/bloom-1.webp" type="image/webp" />
+  <link rel="stylesheet" href="/src/style.css" />
+  <script>try { if (localStorage.getItem("sea") === "day") document.documentElement.classList.add("day"); } catch {}</script>
+</head>
+<body class="home">
+  <canvas id="sea" aria-hidden="true"></canvas>
+
+  <nav class="corner" aria-label="Pages">
+    <a href="/projects/">projects</a>
+    <a href="/research/">research</a>
+    <a href="/about/">about me</a>
+    <a href="/contact/">contact</a>
+  </nav>
+
+  <main class="intro">
+    <h1>hi, i'm <em>Anca</em></h1>
+    <p>software engineer &amp; research student</p>
+  </main>
+
+  <div id="labels" aria-hidden="true">
+    <a class="pill" data-page="projects" href="/projects/" tabindex="-1">projects</a>
+    <a class="pill" data-page="research" href="/research/" tabindex="-1">research</a>
+    <a class="pill" data-page="about me" href="/about/" tabindex="-1">about me</a>
+    <a class="pill" data-page="contact" href="/contact/" tabindex="-1">contact</a>
+  </div>
+
+  <button id="moon" type="button" aria-label="Daylight sea" aria-pressed="false"></button>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
