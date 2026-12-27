@@ -7,32 +7,43 @@ export function createRenderer(canvas) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
   if (!gl) return null;
 
+  // shaders compile in the background; ready resolves once they are usable, so the page never freezes
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  const programs = [];
   const compile = (type, src) => {
     const s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
     return s;
   };
   const program = (vs, fs) => {
-    const p = gl.createProgram();
-    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
-    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    const p = gl.createProgram(), shaders = [compile(gl.VERTEX_SHADER, vs), compile(gl.FRAGMENT_SHADER, fs)];
+    for (const s of shaders) gl.attachShader(p, s);
     ["a_pos", "a_uv", "a_col", "a_tint"].forEach((n, i) => gl.bindAttribLocation(p, i, n));
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    const u = {};
+    const prog = { p, u: {}, shaders };
+    programs.push(prog);
+    return prog;
+  };
+  const finish = ({ p, u, shaders }) => {
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(shaders.map((s) => gl.getShaderInfoLog(s)).join("") || gl.getProgramInfoLog(p));
     for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
       const name = gl.getActiveUniform(p, i).name.replace("[0]", "");
       u[name] = gl.getUniformLocation(p, name);
     }
-    return { p, u };
   };
 
   const water = program(FULL_VS, WATER_FS);
   const sprite = program(SPRITE_VS, SPRITE_FS);
   const dot = program(QUAD_VS, DOT_FS);
   const bubble = program(QUAD_VS, BUBBLE_FS);
+
+  const ready = (async () => {
+    while (parallel && !programs.every(({ p }) => gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR))) {
+      await new Promise((r) => setTimeout(r, 16));
+    }
+    programs.forEach(finish);
+  })();
 
   // one dynamic buffer: x, y, u, v, r, g, b, a
   const STRIDE = 8;
@@ -90,12 +101,21 @@ export function createRenderer(canvas) {
 
   const wakeTex = gl.createTexture();
   const wakeFbo = gl.createFramebuffer();
-  let W = 1, H = 1, wakeW = 1, wakeH = 1;
+  // the water is drawn a little smaller and stretched, since it is soft anyway; boats and flowers stay sharp
+  const waterBuf = gl.createRenderbuffer();
+  const waterFbo = gl.createFramebuffer();
+  let W = 1, H = 1, wakeW = 1, wakeH = 1, waterW = 1, waterH = 1;
 
-  function resize(w, h, scale) {
+  function resize(w, h, scale, waterScale) {
     W = w; H = h;
     canvas.width = Math.round(w * scale);
     canvas.height = Math.round(h * scale);
+    waterW = Math.max(2, Math.round(w * Math.min(scale, waterScale)));
+    waterH = Math.max(2, Math.round(h * Math.min(scale, waterScale)));
+    gl.bindRenderbuffer(gl.RENDERBUFFER, waterBuf);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, waterW, waterH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, waterFbo);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, waterBuf);
     wakeW = Math.max(2, Math.round(w / 2));
     wakeH = Math.max(2, Math.round(h / 2));
     gl.bindTexture(gl.TEXTURE_2D, wakeTex);
@@ -108,33 +128,15 @@ export function createRenderer(canvas) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
-  // every picture shares one big texture, so all sprites go to the graphics card in a single draw
-  const ATLAS_W = 2048, ATLAS_H = 1024, GAP = 32;
-  const pictures = [];
+  // every picture shares one texture (made by art/atlas.mjs), so all sprites are a single draw
   const atlasTex = gl.createTexture();
-  function texture(img) {
-    const t = { img, w: img.width, h: img.height, aspect: img.width / img.height };
-    pictures.push(t);
-    return t;
-  }
-  function pack() {
-    const c = document.createElement("canvas");
-    c.width = ATLAS_W; c.height = ATLAS_H;
-    const ctx = c.getContext("2d");
-    let x = GAP, y = GAP, row = 0;
-    for (const t of pictures.sort((a, b) => b.h - a.h)) {
-      if (x + t.w + GAP > ATLAS_W) { x = GAP; y += row + GAP; row = 0; }
-      if (y + t.h + GAP > ATLAS_H) throw new Error("the pictures no longer fit the atlas");
-      ctx.drawImage(t.img, x, y);
-      Object.assign(t, { u0: x / ATLAS_W, v0: y / ATLAS_H, u1: (x + t.w) / ATLAS_W, v1: (y + t.h) / ATLAS_H, img: null });
-      x += t.w + GAP; row = Math.max(row, t.h);
-    }
+  function atlas(img) {
     gl.bindTexture(gl.TEXTURE_2D, atlasTex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, 4);   // smaller copies would blend neighbours together
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, img.width > 1024 ? 4 : 3);   // smaller copies would blend neighbours together
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
@@ -151,30 +153,8 @@ export function createRenderer(canvas) {
     gl.vertexAttribPointer(loc, size, gl.FLOAT, false, S_STRIDE * 4, offset);
   });
 
-  // a blurred white silhouette, tinted at draw time into a contact shadow or a glow
-  function soft(img) {
-    const h = 72, w = Math.max(12, Math.round((h * img.width) / img.height)), pad = 10;
-    const c = document.createElement("canvas");
-    c.width = w + pad * 2;
-    c.height = h + pad * 2;
-    const ctx = c.getContext("2d");
-    ctx.drawImage(img, pad, pad, w, h);
-    const px = ctx.getImageData(0, 0, c.width, c.height);
-    let alpha = Float32Array.from({ length: c.width * c.height }, (_, i) => px.data[i * 4 + 3]);
-    for (const step of [1, c.width, 1, c.width, 1, c.width]) {
-      alpha = alpha.map((_, i) => {
-        let sum = 0;
-        for (let k = -3; k <= 3; k++) sum += alpha[i + k * step] ?? 0;
-        return sum / 7;
-      });
-    }
-    alpha.forEach((a, i) => px.data.set([255, 255, 255, a], i * 4));
-    ctx.putImageData(px, 0, 0);
-    return { ...texture(c), grow: c.height / h };
-  }
-
   return {
-    resize, texture, soft, pack, quad, segment,
+    ready, resize, atlas, quad, segment,
     // foam goes into the red channel, wave height into green
     beginWake() {
       gl.bindFramebuffer(gl.FRAMEBUFFER, wakeFbo);
@@ -190,14 +170,15 @@ export function createRenderer(canvas) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     },
     water({ time, day, moon, calm, ripples }) {
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, waterFbo);
+      gl.viewport(0, 0, waterW, waterH);
       gl.disable(gl.BLEND);
       gl.useProgram(water.p);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, wakeTex);
       gl.uniform1i(water.u.u_wake, 0);
       gl.uniform2f(water.u.u_view, W, H);
-      gl.uniform2f(water.u.u_res, canvas.width, canvas.height);
+      gl.uniform2f(water.u.u_res, waterW, waterH);
       gl.uniform1f(water.u.u_time, time);
       gl.uniform1f(water.u.u_day, day);
       gl.uniform3f(water.u.u_moon, moon.x, moon.y, moon.r);
@@ -205,12 +186,17 @@ export function createRenderer(canvas) {
       gl.uniform4fv(water.u.u_ripples, ripples);
       gl.bindVertexArray(emptyVao);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, waterFbo);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(0, 0, waterW, waterH, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     },
     sprite(t, x, y, height, angle, { light = 1, color = [0, 0, 0], mix = 0, alpha = 1 }) {
       if (sCount >= MAX_SPRITES) return;
-      const hh = (height * (t.grow || 1)) / 2, hw = hh * t.aspect;
+      const hh = (height * t.grow) / 2, hw = hh * t.aspect;
       const c = Math.cos(angle), s = Math.sin(angle);
       let o = sCount++ * 6 * S_STRIDE;
       for (const [cx, cy] of corners) {

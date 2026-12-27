@@ -76,7 +76,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--blossom); outli
 .page { display: flex; flex-direction: column; padding: 96px 24px 48px; }
 .page .corner { position: absolute; }
 /* the sea behind a page: under the text, and dimmed so it stays readable */
-#sea.backdrop { z-index: -1; opacity: 0.7; cursor: auto; }
+#sea.backdrop { z-index: -1; opacity: 0.7; cursor: auto; bottom: auto; height: 100lvh; }
 @media (max-width: 380px) { .page .corner { font-size: 13px; } .page .corner a { padding: 0 6px; } }
 .page .corner a { text-shadow: none; }
 .page main { margin: auto; max-width: 34rem; text-align: center; }
@@ -115,3 +115,6 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--blossom); outli
   .page .project img { width: 72px; }
   .page .tags li { font-size: 11px; padding: 2px 8px; }
 }
+/* the sea fades in once it is ready to move */
+#sea { transition: opacity 0.5s; }
+#sea:not(.ready), #sea.backdrop:not(.ready) { opacity: 0; }

@@ -1,4 +1,5 @@
 import { createRenderer, MAX_RIPPLES } from "./renderer.js";
+import pictures from "./atlas.json";
 
 const canvas = document.getElementById("sea");
 const moonBtn = document.getElementById("moon");
@@ -13,11 +14,14 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const TAU = Math.PI * 2;
 
-let W = innerWidth, H = innerHeight, mobile = W < 700;
+// behind a page the sea keeps its full height while a phone hides its address bar on scroll
+const seaHeight = () => (backdrop && canvas.clientHeight) || innerHeight;
+let W = innerWidth, H = seaHeight(), mobile = W < 700;
 // render sharply, but never more than about 1.6 million pixels, so laptop graphics stay smooth
 let ease = 1;   // lowered step by step if the device cannot keep up
 const pickQuality = () => Math.max(0.6, Math.min(devicePixelRatio || 1, backdrop ? 1 : mobile ? 1.25 : 1.5, Math.sqrt(1.6e6 / (W * H))) * ease);
 let quality = pickQuality();
+const pickWater = () => (mobile ? 0.8 : 0.9) * ease;
 const calm = {}, moon = {};
 
 let renderer = null;
@@ -76,8 +80,8 @@ const inHeader = (x, y) => Math.hypot((x - W / 2) / Math.min(280, W * 0.5), (y -
 
 function layout(first) {
   const wasTall = H > W;
-  const sx = first ? 1 : innerWidth / W, sy = first ? 1 : innerHeight / H;
-  W = innerWidth; H = innerHeight; mobile = W < 700;
+  const sx = first ? 1 : innerWidth / W, sy = first ? 1 : seaHeight() / H;
+  W = innerWidth; H = seaHeight(); mobile = W < 700;
   Object.assign(calm, { x: W / 2, y: H / 2, rx: W * (mobile ? 0.48 : 0.29), ry: H * (mobile ? 0.12 : 0.18) });
   Object.assign(moon, H > W ? { x: W * 0.5, y: H * 0.65, r: 46 } : { x: W * 0.66, y: H * 0.11, r: 58 });
   if (moonBtn) {
@@ -85,7 +89,7 @@ function layout(first) {
     moonBtn.style.top = `${moon.y}px`;
   }
   quality = pickQuality();
-  renderer?.resize(W, H, quality);
+  renderer?.resize(W, H, quality, pickWater());
   blooms.forEach((f, i) => ([f.ax, f.ay] = BLOOM_SPOTS[H > W ? "tall" : "wide"][i]));
   if (first) {
     launch();
@@ -507,6 +511,8 @@ function placePills() {
 let last = 0, clock = 12, frame = 0, slow = 0, samples = 0;
 function loop(now) {
   frame = 0;
+  // on very fast screens every other frame is plenty, and saves battery
+  if (last && now - last < 9.5) { frame = requestAnimationFrame(loop); return; }
   const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
   last = now;
   if (!reduced) { clock += dt; stepWorld(dt, clock); }
@@ -517,9 +523,9 @@ function loop(now) {
 
   // lower the render resolution gently, up to three times, if the device cannot keep up
   if (!reduced && art && ease > 0.55) {
-    samples++; slow += dt;
-    if (samples === 120) {
-      if (slow / samples > 0.019) { ease *= 0.82; quality = pickQuality(); renderer.resize(W, H, quality); }
+    samples++; slow += dt > 0.019;   // count slow frames, so one hiccup changes nothing
+    if (samples === 60) {
+      if (slow > samples * 0.6) { ease *= 0.82; quality = pickQuality(); renderer.resize(W, H, quality, pickWater()); }
       samples = slow = 0;
     }
   }
@@ -528,7 +534,8 @@ function loop(now) {
   if (!reduced || rippleList.length || burst.length || day !== dayTarget) frame = requestAnimationFrame(loop);
   else last = 0;
 }
-function wakeLoop() { if (!frame && renderer) frame = requestAnimationFrame(loop); }
+let ready = false;   // set once the shaders are usable
+function wakeLoop() { if (!frame && ready) frame = requestAnimationFrame(loop); }
 
 // ---------- input ----------
 // behind a page the canvas gets no clicks of its own, so listen to the whole window
@@ -546,7 +553,10 @@ for (const b of boats.filter((b) => b.label)) {
   el.addEventListener("pointerenter", () => (b.held = true));
   el.addEventListener("pointerleave", () => (b.held = false));
 }
-addEventListener("resize", () => { pillSizes.clear(); layout(false); wakeLoop(); });
+addEventListener("resize", () => {
+  if (innerWidth === W && seaHeight() === H) return;
+  pillSizes.clear(); layout(false); wakeLoop();
+});
 document.fonts?.ready.then(() => pillSizes.clear());
 addEventListener("pageshow", () => { for (const b of boats) b.held = false; wakeLoop(); });
 reducedQuery.addEventListener("change", () => { reduced = reducedQuery.matches; wakeLoop(); });
@@ -554,36 +564,31 @@ canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
 canvas.addEventListener("webglcontextrestored", () => location.reload());
 
 // ---------- start ----------
-const load = (name) => new Promise((resolve, reject) => {
-  const img = new Image();
-  img.onload = () => resolve(img);
-  img.onerror = () => reject(new Error(`missing /ocean/${name}.webp`));
-  img.src = `/ocean/${name}.webp`;
-});
-
 layout(true);
 applyDay();
 // sail for a while before the first frame so wakes are already trailing
-for (let i = 0; i < 330; i++) stepWorld(1 / 30, (clock += 1 / 30));
+for (let i = 0; i < 140; i++) stepWorld(1 / 13, (clock += 1 / 13));
 placePills();
 
 if (moonBtn) moonBtn.hidden = !renderer;   // nothing to switch without the sea
 if (renderer) {
-  wakeLoop(); // water appears right away, boats as soon as the art lands
-  const set = { boats: {}, boatShade: {}, blooms: [], bloomShade: [], petals: [] };
-  Promise.all([
-    ...FLEET.map(async ({ id }) => {
-      const img = await load(`boat-${id}`);
-      set.boats[id] = renderer.texture(img);
-      set.boatShade[id] = renderer.soft(img);
-    }),
-    ...[0, 1, 2].map(async (i) => {
-      const img = await load(`bloom-${i + 1}`);
-      set.blooms[i] = renderer.texture(img);
-      set.bloomShade[i] = renderer.soft(img);
-    }),
-    ...[0, 1, 2, 3, 4].map(async (i) => (set.petals[i] = renderer.texture(await load(`petal-${i + 1}`)))),
-  ]).then(() => { renderer.pack(); art = set; wakeLoop(); }, (err) => console.error(err));
+  const picture = new Image();
+  picture.src = mobile ? "/ocean/atlas-small.webp" : "/ocean/atlas.webp";
+  const decoded = picture.decode();
+  // the page shows its plain background until the first full picture of the sea is drawn
+  renderer.ready.then(async () => {
+    await decoded;
+    ready = true;
+    renderer.atlas(picture);
+    const named = (kind, n, end = "") => Array.from({ length: n }, (_, i) => pictures[`${kind}-${i + 1}${end}`]);
+    const byId = (end = "") => Object.fromEntries(FLEET.map(({ id }) => [id, pictures[`boat-${id}${end}`]]));
+    art = { boats: byId(), boatShade: byId("-shade"), blooms: named("bloom", 3), bloomShade: named("bloom", 3, "-shade"), petals: named("petal", 5) };
+    wakeLoop();
+    requestAnimationFrame(() => canvas.classList.add("ready"));
+  }).catch((err) => {
+    console.error(err);
+    if (moonBtn && !ready) moonBtn.hidden = true;
+  });
 }
 
 if (import.meta.env.DEV) window.sea = { boats, blooms, petals, burst, rippleList };
