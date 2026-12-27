@@ -1,5 +1,5 @@
 // Small WebGL2 renderer: water shader, a half-resolution wake map, and sprites.
-import { WATER_FS, FULL_VS, QUAD_VS, SPRITE_FS, DOT_FS, BUBBLE_FS } from "./shaders.js";
+import { WATER_FS, FULL_VS, QUAD_VS, SPRITE_VS, SPRITE_FS, DOT_FS, BUBBLE_FS } from "./shaders.js";
 
 export const MAX_RIPPLES = 12;
 
@@ -18,7 +18,7 @@ export function createRenderer(canvas) {
     const p = gl.createProgram();
     gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
     gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
-    ["a_pos", "a_uv", "a_col"].forEach((n, i) => gl.bindAttribLocation(p, i, n));
+    ["a_pos", "a_uv", "a_col", "a_tint"].forEach((n, i) => gl.bindAttribLocation(p, i, n));
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     const u = {};
@@ -30,7 +30,7 @@ export function createRenderer(canvas) {
   };
 
   const water = program(FULL_VS, WATER_FS);
-  const sprite = program(QUAD_VS, SPRITE_FS);
+  const sprite = program(SPRITE_VS, SPRITE_FS);
   const dot = program(QUAD_VS, DOT_FS);
   const bubble = program(QUAD_VS, BUBBLE_FS);
 
@@ -68,11 +68,13 @@ export function createRenderer(canvas) {
   function segment(a0x, a0y, a1x, a1y, b1x, b1y, b0x, b0y, r, g, alphaA, alphaB) {
     if (count >= MAX_QUADS) return;
     let o = count++ * 6 * STRIDE;
-    const v = [[a0x, a0y, 0, alphaA], [a1x, a1y, 1, alphaA], [b1x, b1y, 1, alphaB], [a0x, a0y, 0, alphaA], [b1x, b1y, 1, alphaB], [b0x, b0y, 0, alphaB]];
-    for (const [x, y, u, alpha] of v) {
-      data[o++] = x; data[o++] = y; data[o++] = u; data[o++] = 0.5;
-      data[o++] = r; data[o++] = g; data[o++] = 0; data[o++] = alpha;
-    }
+    const put = (x, y, u, alpha) => {
+      data[o] = x; data[o + 1] = y; data[o + 2] = u; data[o + 3] = 0.5;
+      data[o + 4] = r; data[o + 5] = g; data[o + 6] = 0; data[o + 7] = alpha;
+      o += STRIDE;
+    };
+    put(a0x, a0y, 0, alphaA); put(a1x, a1y, 1, alphaA); put(b1x, b1y, 1, alphaB);
+    put(a0x, a0y, 0, alphaA); put(b1x, b1y, 1, alphaB); put(b0x, b0y, 0, alphaB);
   }
   function flush(prog, w, h) {
     if (!count) return;
@@ -80,7 +82,8 @@ export function createRenderer(canvas) {
     gl.uniform2f(prog.u.u_view, w, h);
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, count * 6 * STRIDE));
+    // fresh storage for each draw, so the browser never waits for the previous one to finish
+    gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * 6 * STRIDE), gl.STREAM_DRAW);
     gl.drawArrays(gl.TRIANGLES, 0, count * 6);
     count = 0;
   }
@@ -105,17 +108,48 @@ export function createRenderer(canvas) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
+  // every picture shares one big texture, so all sprites go to the graphics card in a single draw
+  const ATLAS_W = 2048, ATLAS_H = 1024, GAP = 32;
+  const pictures = [];
+  const atlasTex = gl.createTexture();
   function texture(img) {
-    const t = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, t);
+    const t = { img, w: img.width, h: img.height, aspect: img.width / img.height };
+    pictures.push(t);
+    return t;
+  }
+  function pack() {
+    const c = document.createElement("canvas");
+    c.width = ATLAS_W; c.height = ATLAS_H;
+    const ctx = c.getContext("2d");
+    let x = GAP, y = GAP, row = 0;
+    for (const t of pictures.sort((a, b) => b.h - a.h)) {
+      if (x + t.w + GAP > ATLAS_W) { x = GAP; y += row + GAP; row = 0; }
+      if (y + t.h + GAP > ATLAS_H) throw new Error("the pictures no longer fit the atlas");
+      ctx.drawImage(t.img, x, y);
+      Object.assign(t, { u0: x / ATLAS_W, v0: y / ATLAS_H, u1: (x + t.w) / ATLAS_W, v1: (y + t.h) / ATLAS_H, img: null });
+      x += t.w + GAP; row = Math.max(row, t.h);
+    }
+    gl.bindTexture(gl.TEXTURE_2D, atlasTex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, 4);   // smaller copies would blend neighbours together
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    return { tex: t, aspect: img.width / img.height };
   }
+
+  // sprites collect here until sprites() draws them: x, y, u, v, r, g, b, a, tint r, g, b, mix
+  const S_STRIDE = 12, MAX_SPRITES = 1200;
+  const sData = new Float32Array(MAX_SPRITES * 6 * S_STRIDE);
+  let sCount = 0;
+  const sVao = gl.createVertexArray(), sBuf = gl.createBuffer();
+  gl.bindVertexArray(sVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, sBuf);
+  [[0, 2, 0], [1, 2, 8], [2, 4, 16], [3, 4, 32]].forEach(([loc, size, offset]) => {
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, S_STRIDE * 4, offset);
+  });
 
   // a blurred white silhouette, tinted at draw time into a contact shadow or a glow
   function soft(img) {
@@ -140,7 +174,7 @@ export function createRenderer(canvas) {
   }
 
   return {
-    resize, texture, soft, quad, segment,
+    resize, texture, soft, pack, quad, segment,
     // foam goes into the red channel, wave height into green
     beginWake() {
       gl.bindFramebuffer(gl.FRAMEBUFFER, wakeFbo);
@@ -175,13 +209,29 @@ export function createRenderer(canvas) {
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     },
     sprite(t, x, y, height, angle, { light = 1, color = [0, 0, 0], mix = 0, alpha = 1 }) {
-      const h = height * (t.grow || 1);
+      if (sCount >= MAX_SPRITES) return;
+      const hh = (height * (t.grow || 1)) / 2, hw = hh * t.aspect;
+      const c = Math.cos(angle), s = Math.sin(angle);
+      let o = sCount++ * 6 * S_STRIDE;
+      for (const [cx, cy] of corners) {
+        const dx = cx * hw, dy = cy * hh;
+        sData[o] = x + dx * c - dy * s; sData[o + 1] = y + dx * s + dy * c;
+        sData[o + 2] = cx < 0 ? t.u0 : t.u1; sData[o + 3] = cy < 0 ? t.v0 : t.v1;
+        sData[o + 4] = sData[o + 5] = sData[o + 6] = light; sData[o + 7] = alpha;
+        sData[o + 8] = color[0]; sData[o + 9] = color[1]; sData[o + 10] = color[2]; sData[o + 11] = mix;
+        o += S_STRIDE;
+      }
+    },
+    sprites() {
+      if (!sCount) return;
       gl.useProgram(sprite.p);
-      gl.uniform3f(sprite.u.u_color, color[0], color[1], color[2]);
-      gl.uniform1f(sprite.u.u_mix, mix);
-      gl.bindTexture(gl.TEXTURE_2D, t.tex);
-      quad(x, y, (h * t.aspect) / 2, h / 2, angle, light, light, light, alpha);
-      flush(sprite, W, H);
+      gl.uniform2f(sprite.u.u_view, W, H);
+      gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+      gl.bindVertexArray(sVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, sBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, sData.subarray(0, sCount * 6 * S_STRIDE), gl.STREAM_DRAW);
+      gl.drawArrays(gl.TRIANGLES, 0, sCount * 6);
+      sCount = 0;
     },
   };
 }

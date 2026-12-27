@@ -52,8 +52,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--blossom); outli
   position: fixed; top: 0; left: 0; z-index: 2;
   padding: 7px 14px; border-radius: 999px;
   font-size: 13px; letter-spacing: 0.06em; white-space: nowrap;
-  background: rgb(7 16 43 / 0.55); border: 1px solid rgb(235 254 245 / 0.28);
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  background: rgb(7 16 43 / 0.7); border: 1px solid rgb(235 254 245 / 0.28);
   transition: background 0.25s;
   visibility: hidden;   /* shown once the boats are there */
 }

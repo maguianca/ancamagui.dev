@@ -18,18 +18,34 @@ void main() {
   gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
 }`;
 
-// u_mix blends the picture toward u_color: the night tint, or a flat shadow / glow.
+// a_tint blends the picture toward a color: the night tint, or a flat shadow / glow.
+export const SPRITE_VS = `#version 300 es
+in vec2 a_pos;
+in vec2 a_uv;
+in vec4 a_col;
+in vec4 a_tint;
+uniform vec2 u_view;
+out vec2 v_uv;
+out vec4 v_col;
+out vec4 v_tint;
+void main() {
+  v_uv = a_uv;
+  v_col = a_col;
+  v_tint = a_tint;
+  vec2 c = a_pos / u_view * 2.0 - 1.0;
+  gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
+}`;
+
 export const SPRITE_FS = `#version 300 es
 precision mediump float;
-in vec2 v_uv;
+in highp vec2 v_uv;
 in vec4 v_col;
+in vec4 v_tint;
 uniform sampler2D u_tex;
-uniform vec3 u_color;
-uniform float u_mix;
 out vec4 o;
 void main() {
   vec4 t = texture(u_tex, v_uv);
-  o = vec4(mix(t.rgb * v_col.rgb, u_color * t.a, u_mix), t.a) * v_col.a;
+  o = vec4(mix(t.rgb * v_col.rgb, v_tint.rgb * t.a, v_tint.a), t.a) * v_col.a;
 }`;
 
 // Soft strokes for the wake map: r = froth, g = wave height (additive).

@@ -14,9 +14,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const TAU = Math.PI * 2;
 
 let W = innerWidth, H = innerHeight, mobile = W < 700;
-// render sharply, but never more than about 3 million pixels, so big screens stay smooth
+// render sharply, but never more than about 1.6 million pixels, so laptop graphics stay smooth
 let ease = 1;   // lowered step by step if the device cannot keep up
-const pickQuality = () => Math.max(0.6, Math.min(devicePixelRatio || 1, backdrop ? 1 : mobile ? 1.25 : 1.5, Math.sqrt(3e6 / (W * H))) * ease);
+const pickQuality = () => Math.max(0.6, Math.min(devicePixelRatio || 1, backdrop ? 1 : mobile ? 1.25 : 1.5, Math.sqrt(1.6e6 / (W * H))) * ease);
 let quality = pickQuality();
 const calm = {}, moon = {};
 
@@ -109,7 +109,7 @@ const inCalm = (x, y) => Math.hypot((x - calm.x) / calm.rx, (y - calm.y) / calm.
 function record(b, speed, dt) {
   b.travel += speed * dt;
   const last = b.trail[b.trail.length - 1];
-  if (!last || b.travel - last.s >= 6) {
+  if (!last || b.travel - last.s >= 14) {
     b.trail.push({ x: b.x, y: b.y, fx: Math.sin(b.a), fy: -Math.cos(b.a), s: b.travel });
   }
   const max = boatLength() * b.size * 2.1;
@@ -481,14 +481,19 @@ function draw(t) {
     renderer.sprite(art.boatShade[b.id], b.x + 5 + bob, b.y + 9 + bob * 2, len, b.a + roll, shadow(0.6));
     renderer.sprite(art.boats[b.id], b.x, b.y + bob * 1.5, len, b.a + roll, tinted(1));
   }
+  renderer.sprites();
 }
 
+// label sizes are measured once and after a resize, not on every frame
+const pillSizes = new Map();
 function placePills() {
   const L = boatLength();
   for (const b of boats) {
     if (!b.label) continue;
     const el = pills[b.label];
-    const w = el.offsetWidth, h = el.offsetHeight;
+    let size = pillSizes.get(el);
+    if (!size?.[0]) pillSizes.set(el, (size = [el.offsetWidth, el.offsetHeight]));
+    const [w, h] = size;
     // on wide screens the label sits on the outer side of its boat, away from the title
     const outer = clamp((b.x - W / 2) / 90, -1, 1);
     const left = b.x - w / 2 + (mobile ? 0 : outer * (w / 2 + L * 0.22));
@@ -514,7 +519,7 @@ function loop(now) {
   if (!reduced && art && ease > 0.55) {
     samples++; slow += dt;
     if (samples === 120) {
-      if (slow / samples > 0.024) { ease *= 0.82; quality = pickQuality(); renderer.resize(W, H, quality); }
+      if (slow / samples > 0.019) { ease *= 0.82; quality = pickQuality(); renderer.resize(W, H, quality); }
       samples = slow = 0;
     }
   }
@@ -541,7 +546,8 @@ for (const b of boats.filter((b) => b.label)) {
   el.addEventListener("pointerenter", () => (b.held = true));
   el.addEventListener("pointerleave", () => (b.held = false));
 }
-addEventListener("resize", () => { layout(false); wakeLoop(); });
+addEventListener("resize", () => { pillSizes.clear(); layout(false); wakeLoop(); });
+document.fonts?.ready.then(() => pillSizes.clear());
 addEventListener("pageshow", () => { for (const b of boats) b.held = false; wakeLoop(); });
 reducedQuery.addEventListener("change", () => { reduced = reducedQuery.matches; wakeLoop(); });
 canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
@@ -577,7 +583,7 @@ if (renderer) {
       set.bloomShade[i] = renderer.soft(img);
     }),
     ...[0, 1, 2, 3, 4].map(async (i) => (set.petals[i] = renderer.texture(await load(`petal-${i + 1}`)))),
-  ]).then(() => { art = set; wakeLoop(); }, (err) => console.error(err));
+  ]).then(() => { renderer.pack(); art = set; wakeLoop(); }, (err) => console.error(err));
 }
 
 if (import.meta.env.DEV) window.sea = { boats, blooms, petals, burst, rippleList };
