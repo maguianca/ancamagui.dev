@@ -91,3 +91,9 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--blossom); outli
 .page .links svg { width: 26px; height: 26px; fill: currentColor; }
 .page .link { text-decoration: underline; text-decoration-color: rgb(241 153 181 / 0.6); text-underline-offset: 0.3em; transition: color 0.2s; }
 .page .link:hover { color: var(--blossom); }
+.page main.research { width: 100%; max-width: 38rem; }
+.page .paper { margin-top: 1.4rem; padding: 22px 24px; text-align: left; border-radius: 16px; background: rgb(7 16 43 / 0.66); border: 1px solid rgb(235 254 245 / 0.16); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.page .paper h3 { margin-top: 0.4rem; font: 400 1.6rem / 1.2 var(--serif); text-wrap: balance; }
+.page .paper p { margin-top: 0.6rem; }
+.page .paper .venue { margin-top: 0; font-size: 13px; letter-spacing: 0.04em; color: var(--blossom); }
+.page .paper .meta { font-size: 14px; }

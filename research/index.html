@@ -10,6 +10,7 @@
   <script>try { if (localStorage.getItem("sea") === "day") document.documentElement.classList.add("day"); } catch {}</script>
 </head>
 <body class="page">
+  <canvas id="sea" class="backdrop" data-boats="none" aria-hidden="true"></canvas>
   <nav class="corner" aria-label="Pages">
     <a href="/">home</a>
     <a href="/projects/">projects</a>
@@ -17,9 +18,23 @@
     <a href="/about/">about me</a>
     <a href="/contact/">contact</a>
   </nav>
-  <main>
+  <main class="research">
     <h1>research</h1>
-    <p>What I&rsquo;m studying and finding out. Coming soon.</p>
+    <article class="paper">
+      <p class="venue">CSEDU 2026 &middot; Benidorm, Spain</p>
+      <h3>DentalTrain: An Intelligent Virtual Patient Simulator for Endodontic Clinical Training</h3>
+      <p>An LLM-based virtual patient simulator that lets dental students practise diagnosing 15 different pathologies.</p>
+      <p class="meta">A.-E. Magui, A.-T. Moga, M.-M. Mera, R.-C. Pop</p>
+      <p><a class="link" href="/papers/magui-2026-dentaltrain-csedu.pdf">Read the paper (PDF)</a> &middot; <a class="link" href="https://doi.org/10.5220/0014920100004021" target="_blank" rel="noopener">Publisher page</a></p>
+    </article>
+    <article class="paper">
+      <p class="venue">CoopIS 2026 &middot; Angers, France</p>
+      <h3>X-EndoML: A Machine Learning-Driven Framework for Endometriosis Risk Explainable Prediction</h3>
+      <p>An explainable machine learning framework that predicts endometriosis risk from self-reported symptoms.</p>
+      <p class="meta">A.-E. Magui, G. Czibula, C. Mircea</p>
+      <p><a class="link" href="/papers/magui-2026-x-endoml-coopis.pdf">Read the paper (PDF)</a></p>
+    </article>
   </main>
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>

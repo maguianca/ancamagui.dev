@@ -34,7 +34,8 @@ const BOATS = [
   { id: "5", label: "contact", size: 0.95 },
   { id: "6", size: 0.82 },
 ];
-const FLEET = backdrop ? BOATS.filter((b) => b.id === "3") : BOATS;
+// a long page can ask for water and blossoms only, so no boat sails behind its text
+const FLEET = !backdrop ? BOATS : canvas.dataset.boats === "none" ? [] : BOATS.filter((b) => b.id === "3");
 const boats = FLEET.map((b) => ({ ...b, x: 0, y: 0, a: 0, boost: 0, kick: 0, px: 0, py: 0, held: false, trail: [], travel: 0, shed: 0, surges: [], veer: 0 }));
 let lap = 0;   // where the first slot of the ring is, in radians
 
@@ -533,7 +534,7 @@ function wakeLoop() { if (!frame && renderer) frame = requestAnimationFrame(loop
   wakeLoop();
 });
 // quick taps on the water must not highlight the page's text; the text itself stays selectable
-if (backdrop) addEventListener("mousedown", (e) => { if (!e.target.closest("h2, p, li, a")) e.preventDefault(); });
+if (backdrop) addEventListener("mousedown", (e) => { if (!e.target.closest("h2, h3, p, li, a")) e.preventDefault(); });
 moonBtn?.addEventListener("click", (e) => { toggleDay(); tap(moon.x, moon.y); e.currentTarget.blur(); });
 for (const b of boats.filter((b) => b.label)) {
   const el = pills[b.label];
