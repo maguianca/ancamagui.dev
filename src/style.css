@@ -85,8 +85,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--blossom); outli
 .page h2 { margin-top: 2.6rem; font: 400 2rem / 1.1 var(--serif); color: var(--blossom); }
 .page p { margin-top: 1.1rem; color: rgb(244 247 250 / 0.82); line-height: 1.65; }
 .page h2 + p { margin-top: 0.5rem; }
-.page .links { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; list-style: none; margin: 2rem 0 0; padding: 0; }
-.page .links a { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; transition: color 0.2s; }
+.page .links { display: flex; justify-content: center; flex-wrap: wrap; gap: clamp(2px, 2vw, 12px); list-style: none; margin: 2rem 0 0; padding: 0; }
+.page .links a { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; transition: color 0.2s; }
 .page .links a:hover { color: var(--blossom); }
 .page .links svg { width: 26px; height: 26px; fill: currentColor; }
 .page .link { text-decoration: underline; text-decoration-color: rgb(241 153 181 / 0.6); text-underline-offset: 0.3em; transition: color 0.2s; }
