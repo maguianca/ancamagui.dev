@@ -10,6 +10,7 @@
   <script>try { if (localStorage.getItem("sea") === "day") document.documentElement.classList.add("day"); } catch {}</script>
 </head>
 <body class="page">
+  <canvas id="sea" class="backdrop" data-boats="none" aria-hidden="true"></canvas>
   <nav class="corner" aria-label="Pages">
     <a href="/">home</a>
     <a href="/projects/">projects</a>
@@ -17,15 +18,19 @@
     <a href="/about/" aria-current="page">about me</a>
     <a href="/contact/">contact</a>
   </nav>
-  <main>
+  <main class="voyage">
     <h1>about me</h1>
-    <!-- Bio: replace this paragraph with 2 or 3 short ones. -->
-    <p>In December I joined Babe&#537;-Bolyai University (BBU) as a research student, where I&rsquo;m continuing my research on endometriosis using longitudinal data.</p>
-
-    <h2>cv</h2>
-    <!-- CV: save the file as public/cv.pdf, then replace this paragraph with:
+    <p class="lead">I&rsquo;m a 22-year-old software engineer and research student from Romania.</p>
+    <ol class="route">
+      <li><span class="when">July 2026</span><h2>Computer Science degree</h2><p>Babe&#537;-Bolyai University (BBU)</p></li>
+      <li><span class="when">August 2026</span><h2>Amazon</h2><p>Denied Party Screening, Ia&#537;i</p></li>
+      <li><span class="when">October 2026</span><h2>AI4CI master&rsquo;s</h2><p>Artificial Intelligence for Connected Industries (BBU)</p></li>
+      <li><span class="when">December 2026</span><h2>Research student</h2><p>Endometriosis research at BBU</p></li>
+    </ol>
+    <!-- CV: save the file as public/cv.pdf, then add here:
+         <h2>cv</h2>
          <p><a class="link" href="/cv.pdf">Download my CV (PDF)</a></p> -->
-    <p>Coming soon.</p>
   </main>
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>

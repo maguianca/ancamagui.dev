@@ -118,3 +118,25 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--blossom); outli
 /* the sea fades in once it is ready to move */
 #sea { transition: opacity 0.5s; }
 #sea:not(.ready), #sea.backdrop:not(.ready) { opacity: 0; }
+/* about me: the year as four stops along a route */
+.page main.voyage { width: 100%; max-width: 62rem; text-shadow: 0 0 4px var(--navy), 0 1px 14px var(--navy); }
+.page .lead { max-width: 34rem; margin: 1.2rem auto 0; font: 400 clamp(1.45rem, 2.6vw, 1.9rem) / 1.3 var(--serif); color: var(--foam); text-wrap: balance; }
+.route { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 3.6rem; list-style: none; }
+.route li { position: relative; padding: 26px 12px 0; }
+.route li::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: 2px dotted rgb(235 254 245 / 0.5); }
+.route li:first-child::before { left: 50%; }
+.route li:last-child::before { right: 50%; }
+.route li::after { content: ""; position: absolute; top: -6px; left: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%; background: var(--blossom); }
+.route .when { font-size: 13px; letter-spacing: 0.04em; color: var(--blossom); }
+.page .route h2 { margin-top: 0.3rem; font-size: 1.6rem; line-height: 1.15; color: var(--foam); text-wrap: balance; }
+.page .route p { margin-top: 0.4rem; font-size: 14px; line-height: 1.5; color: rgb(244 247 250 / 0.9); text-wrap: balance; }
+/* narrow screens: the route runs down the page */
+@media (max-width: 720px) {
+  .route { grid-template-columns: 1fr; width: fit-content; margin: 2.4rem auto 0; text-align: left; }
+  .route li { padding: 0 0 26px 30px; }
+  .route li:last-child { padding-bottom: 0; }
+  .route li::before, .route li:first-child::before, .route li:last-child::before { top: 9px; bottom: -9px; left: 6px; right: auto; border-top: 0; border-left: 2px dotted rgb(235 254 245 / 0.5); }
+  .route li:last-child::before { display: none; }
+  .route li::after { top: 3px; left: 0; }
+  .page .route h2 { font-size: 1.45rem; }
+}
