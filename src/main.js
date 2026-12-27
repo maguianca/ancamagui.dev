@@ -2,6 +2,8 @@ import { createRenderer, MAX_RIPPLES } from "./renderer.js";
 
 const canvas = document.getElementById("sea");
 const moonBtn = document.getElementById("moon");
+// inner pages have no moon button: there the sea is only a quiet backdrop with one boat
+const backdrop = !moonBtn;
 const pills = Object.fromEntries([...document.querySelectorAll(".pill")].map((el) => [el.dataset.page, el]));
 const reducedQuery = matchMedia("(prefers-reduced-motion: reduce)");
 // ?reduced previews the reduced-motion version in development
@@ -32,7 +34,8 @@ const BOATS = [
   { id: "5", label: "contact", size: 0.95 },
   { id: "6", size: 0.82 },
 ];
-const boats = BOATS.map((b) => ({ ...b, x: 0, y: 0, a: 0, boost: 0, kick: 0, px: 0, py: 0, held: false, trail: [], travel: 0, shed: 0, surges: [], veer: 0 }));
+const FLEET = backdrop ? BOATS.filter((b) => b.id === "3") : BOATS;
+const boats = FLEET.map((b) => ({ ...b, x: 0, y: 0, a: 0, boost: 0, kick: 0, px: 0, py: 0, held: false, trail: [], travel: 0, shed: 0, surges: [], veer: 0 }));
 let lap = 0;   // where the first slot of the ring is, in radians
 
 function track(i) {
@@ -47,7 +50,7 @@ function track(i) {
 // full blossoms stay near the edges; on tall screens the side ones float below the subtitle
 const BLOOM_SPOTS = { wide: [[0.07, 0.56], [0.93, 0.53], [0.52, 0.91]], tall: [[0.1, 0.65], [0.92, 0.63], [0.52, 0.94]] };
 const blooms = [0, 1, 2].map((i) => ({ ax: 0, ay: 0, x: 0, y: 0, vx: 0, vy: 0, a: rand(0, TAU), img: i, taps: 0, last: 0, wobble: 0, bob: 0, regrow: 1 }));
-const petals = Array.from({ length: mobile ? 15 : 26 }, () => ({ x: 0, y: 0, vx: 0, vy: 0, a: rand(0, TAU), spin: rand(-0.25, 0.25), img: Math.floor(rand(0, 5)), s: rand(0.75, 1.2), phase: rand(0, TAU), bob: 0 }));
+const petals = Array.from({ length: backdrop ? (mobile ? 8 : 14) : mobile ? 15 : 26 }, () => ({ x: 0, y: 0, vx: 0, vy: 0, a: rand(0, TAU), spin: rand(-0.25, 0.25), img: Math.floor(rand(0, 5)), s: rand(0.75, 1.2), phase: rand(0, TAU), bob: 0 }));
 const burst = [];
 const foam = [];      // feathery flecks, drawn into the wake map
 const bubbles = [];
@@ -76,8 +79,10 @@ function layout(first) {
   W = innerWidth; H = innerHeight; mobile = W < 700;
   Object.assign(calm, { x: W / 2, y: H / 2, rx: W * (mobile ? 0.48 : 0.29), ry: H * (mobile ? 0.12 : 0.18) });
   Object.assign(moon, H > W ? { x: W * 0.5, y: H * 0.65, r: 46 } : { x: W * 0.66, y: H * 0.11, r: 58 });
-  moonBtn.style.left = `${moon.x}px`;
-  moonBtn.style.top = `${moon.y}px`;
+  if (moonBtn) {
+    moonBtn.style.left = `${moon.x}px`;
+    moonBtn.style.top = `${moon.y}px`;
+  }
   quality = pickQuality();
   renderer?.resize(W, H, quality);
   blooms.forEach((f, i) => ([f.ax, f.ay] = BLOOM_SPOTS[H > W ? "tall" : "wide"][i]));
@@ -404,7 +409,7 @@ let dayTarget = 0;
 try { dayTarget = localStorage.getItem("sea") === "day" ? 1 : 0; } catch {}
 let day = dayTarget;
 function applyDay() {
-  moonBtn.setAttribute("aria-pressed", String(dayTarget === 1));
+  moonBtn?.setAttribute("aria-pressed", String(dayTarget === 1));
   document.documentElement.classList.toggle("day", dayTarget === 1);
   document.querySelector('meta[name="theme-color"]').content = dayTarget ? "#0F5A6B" : "#07102B";
 }
@@ -520,13 +525,16 @@ function loop(now) {
 function wakeLoop() { if (!frame && renderer) frame = requestAnimationFrame(loop); }
 
 // ---------- input ----------
-canvas.addEventListener("pointerdown", (e) => {
-  if (e.button > 0) return;
+// behind a page the canvas gets no clicks of its own, so listen to the whole window
+(backdrop ? window : canvas).addEventListener("pointerdown", (e) => {
+  if (e.button > 0 || e.target.closest("a")) return;
   const touched = tap(e.clientX, e.clientY);
-  if (!touched && Math.hypot((e.clientX - moon.x) / 1.3, e.clientY - moon.y) < moon.r * 0.8) toggleDay();
+  if (!backdrop && !touched && Math.hypot((e.clientX - moon.x) / 1.3, e.clientY - moon.y) < moon.r * 0.8) toggleDay();
   wakeLoop();
 });
-moonBtn.addEventListener("click", (e) => { toggleDay(); tap(moon.x, moon.y); e.currentTarget.blur(); });
+// quick taps on the water must not highlight the page's text; the text itself stays selectable
+if (backdrop) addEventListener("mousedown", (e) => { if (!e.target.closest("h2, p, li, a")) e.preventDefault(); });
+moonBtn?.addEventListener("click", (e) => { toggleDay(); tap(moon.x, moon.y); e.currentTarget.blur(); });
 for (const b of boats.filter((b) => b.label)) {
   const el = pills[b.label];
   el.addEventListener("pointerenter", () => (b.held = true));
@@ -552,12 +560,12 @@ applyDay();
 for (let i = 0; i < 330; i++) stepWorld(1 / 30, (clock += 1 / 30));
 placePills();
 
-moonBtn.hidden = !renderer;   // nothing to switch without the sea
+if (moonBtn) moonBtn.hidden = !renderer;   // nothing to switch without the sea
 if (renderer) {
   wakeLoop(); // water appears right away, boats as soon as the art lands
   const set = { boats: {}, boatShade: {}, blooms: [], bloomShade: [], petals: [] };
   Promise.all([
-    ...BOATS.map(async ({ id }) => {
+    ...FLEET.map(async ({ id }) => {
       const img = await load(`boat-${id}`);
       set.boats[id] = renderer.texture(img);
       set.boatShade[id] = renderer.soft(img);

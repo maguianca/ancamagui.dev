@@ -76,12 +76,18 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--blossom); outli
 /* sub pages */
 .page { display: flex; flex-direction: column; padding: 96px 24px 48px; }
 .page .corner { position: absolute; }
+/* the sea behind a page: under the text, and dimmed so it stays readable */
+#sea.backdrop { z-index: -1; opacity: 0.7; cursor: auto; }
+@media (max-width: 380px) { .page .corner { font-size: 13px; } .page .corner a { padding: 0 6px; } }
 .page .corner a { text-shadow: none; }
 .page main { margin: auto; max-width: 34rem; text-align: center; }
-.page h1 { font: 400 clamp(3.2rem, 9vw, 5.5rem) / 1.05 var(--serif); letter-spacing: -0.02em; text-wrap: balance; }
+.page h1 { font: 400 clamp(3.2rem, 9vw, 5.5rem) / 1.05 var(--serif); letter-spacing: -0.02em; text-wrap: balance; -webkit-user-select: none; user-select: none; }
 .page h2 { margin-top: 2.6rem; font: 400 2rem / 1.1 var(--serif); color: var(--blossom); }
 .page p { margin-top: 1.1rem; color: rgb(244 247 250 / 0.82); line-height: 1.65; }
 .page h2 + p { margin-top: 0.5rem; }
-.page .link, .back { text-decoration: underline; text-decoration-color: rgb(241 153 181 / 0.6); text-underline-offset: 0.3em; transition: color 0.2s; }
-.page .link:hover, .back:hover { color: var(--blossom); }
-.back { display: inline-block; margin-top: 2.2rem; padding: 10px 6px; font-size: 14px; letter-spacing: 0.04em; }
+.page .links { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; list-style: none; margin: 2rem 0 0; padding: 0; }
+.page .links a { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; transition: color 0.2s; }
+.page .links a:hover { color: var(--blossom); }
+.page .links svg { width: 26px; height: 26px; fill: currentColor; }
+.page .link { text-decoration: underline; text-decoration-color: rgb(241 153 181 / 0.6); text-underline-offset: 0.3em; transition: color 0.2s; }
+.page .link:hover { color: var(--blossom); }

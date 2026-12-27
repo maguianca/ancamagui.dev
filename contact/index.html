@@ -10,7 +10,9 @@
   <script>try { if (localStorage.getItem("sea") === "day") document.documentElement.classList.add("day"); } catch {}</script>
 </head>
 <body class="page">
+  <canvas id="sea" class="backdrop" aria-hidden="true"></canvas>
   <nav class="corner" aria-label="Pages">
+    <a href="/">home</a>
     <a href="/projects/">projects</a>
     <a href="/research/">research</a>
     <a href="/about/">about me</a>
@@ -18,8 +20,17 @@
   </nav>
   <main>
     <h1>contact</h1>
-    <p>Ways to reach me. Coming soon.</p>
-    <a class="back" href="/">back to the sea</a>
+    <ul class="links">
+      <li><a href="https://www.linkedin.com/in/anca-magui-28b64b331/" target="_blank" rel="me noopener" aria-label="LinkedIn" title="LinkedIn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zm1.78 13.02H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg></a></li>
+      <li><a href="https://x.com/ancamagui" target="_blank" rel="me noopener" aria-label="X" title="X">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.49 3.24H4.3l13.31 17.41z"/></svg></a></li>
+      <li><a href="https://www.instagram.com/anca.magui/" target="_blank" rel="me noopener" aria-label="Instagram" title="Instagram">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6"/><circle cx="12" cy="12" r="4.9"/></g><circle cx="18.2" cy="5.8" r="1.5"/></svg></a></li>
+      <li><a href="https://www.facebook.com/anca.magui.10/" target="_blank" rel="me noopener" aria-label="Facebook" title="Facebook">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M24 12.07C24 5.45 18.63.07 12 .07S0 5.45 0 12.07c0 5.99 4.39 10.95 10.13 11.85v-8.38H7.08v-3.47h3.05V9.43c0-3.01 1.79-4.67 4.53-4.67 1.31 0 2.69.23 2.69.23v2.95h-1.52c-1.49 0-1.96.93-1.96 1.87v2.26h3.33l-.53 3.47h-2.8v8.38C19.61 23.02 24 18.06 24 12.07z"/></svg></a></li>
+    </ul>
   </main>
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>
