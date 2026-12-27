@@ -15,7 +15,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const TAU = Math.PI * 2;
 
 // behind a page the sea keeps its full height while a phone hides its address bar on scroll
-const seaHeight = () => (backdrop && canvas.clientHeight) || innerHeight;
+// (a much smaller value means the page styles have not arrived yet, so it is not to be trusted)
+const seaHeight = () => (backdrop && canvas.clientHeight > innerHeight * 0.75 ? canvas.clientHeight : innerHeight);
 let W = innerWidth, H = seaHeight(), mobile = W < 700;
 // render sharply, but never more than about 1.6 million pixels, so laptop graphics stay smooth
 let ease = 1;   // lowered step by step if the device cannot keep up
@@ -553,12 +554,15 @@ for (const b of boats.filter((b) => b.label)) {
   el.addEventListener("pointerenter", () => (b.held = true));
   el.addEventListener("pointerleave", () => (b.held = false));
 }
-addEventListener("resize", () => {
+function refit() {
   if (innerWidth === W && seaHeight() === H) return;
   pillSizes.clear(); layout(false); wakeLoop();
-});
+}
+addEventListener("resize", refit);
+// also catches the sea changing size without the window doing so, which would stretch the picture
+new ResizeObserver(refit).observe(canvas);
 document.fonts?.ready.then(() => pillSizes.clear());
-addEventListener("pageshow", () => { for (const b of boats) b.held = false; wakeLoop(); });
+addEventListener("pageshow", () => { for (const b of boats) b.held = false; refit(); wakeLoop(); });
 reducedQuery.addEventListener("change", () => { reduced = reducedQuery.matches; wakeLoop(); });
 canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
 canvas.addEventListener("webglcontextrestored", () => location.reload());
