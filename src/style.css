@@ -92,8 +92,27 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--blossom); outli
 .page .link { text-decoration: underline; text-decoration-color: rgb(241 153 181 / 0.6); text-underline-offset: 0.3em; transition: color 0.2s; }
 .page .link:hover { color: var(--blossom); }
 .page main.research { width: 100%; max-width: 38rem; }
-.page .paper { margin-top: 1.4rem; padding: 22px 24px; text-align: left; border-radius: 16px; background: rgb(7 16 43 / 0.66); border: 1px solid rgb(235 254 245 / 0.16); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.page .paper { margin-top: 1.4rem; padding: 22px 24px; text-align: left; border-radius: 16px; background: rgb(7 16 43 / 0.78); border: 1px solid rgb(235 254 245 / 0.16); }
 .page .paper h3 { margin-top: 0.4rem; font: 400 1.6rem / 1.2 var(--serif); text-wrap: balance; }
 .page .paper p { margin-top: 0.6rem; }
 .page .paper .venue { margin-top: 0; font-size: 13px; letter-spacing: 0.04em; color: var(--blossom); }
 .page .paper .meta { font-size: 14px; }
+.page .project { display: grid; grid-template-columns: 132px 1fr; gap: 20px; align-items: center; }
+.page .project h2 { margin-top: 0; }
+.page .project img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; grid-column: 1; grid-row: 1; }
+.page .project div { grid-column: 2; grid-row: 1; }
+@media (max-width: 480px) { .page .project { grid-template-columns: 1fr; gap: 14px; } .page .project img { width: 96px; } .page .project div { grid-column: 1; grid-row: 2; } }
+.page .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 0.8rem; padding: 0; list-style: none; }
+.page .tags li { padding: 3px 10px; border-radius: 999px; font-size: 12px; letter-spacing: 0.04em; border: 1px solid rgb(235 254 245 / 0.28); color: rgb(244 247 250 / 0.82); }
+.page .project .desc { font-size: 14px; }
+/* phones: smaller headings and text, so panels need less scrolling */
+@media (max-width: 480px) {
+  .page h1 { font-size: 2.6rem; }
+  .page p { font-size: 14px; line-height: 1.55; }
+  .page .paper { padding: 16px 18px; }
+  .page .paper h3 { font-size: 1.3rem; }
+  .page .paper .venue, .page .paper .meta, .page .project .desc { font-size: 13px; }
+  .page .project h2 { font-size: 1.6rem; }
+  .page .project img { width: 72px; }
+  .page .tags li { font-size: 11px; padding: 2px 8px; }
+}

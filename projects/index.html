@@ -10,6 +10,7 @@
   <script>try { if (localStorage.getItem("sea") === "day") document.documentElement.classList.add("day"); } catch {}</script>
 </head>
 <body class="page">
+  <canvas id="sea" class="backdrop" data-boats="none" aria-hidden="true"></canvas>
   <nav class="corner" aria-label="Pages">
     <a href="/">home</a>
     <a href="/projects/" aria-current="page">projects</a>
@@ -17,9 +18,27 @@
     <a href="/about/">about me</a>
     <a href="/contact/">contact</a>
   </nav>
-  <main>
+  <main class="research">
     <h1>projects</h1>
-    <p>Things I&rsquo;ve built. Coming soon.</p>
+    <article class="paper project">
+      <div>
+        <h2>DentalTrain</h2>
+        <p class="desc">A virtual patient for practising diagnosis, GPU-hosted at UMF Cluj-Napoca and tested by students and dental specialists. It includes clinical tests and images, student and teacher accounts, classes, assignments and a leaderboard.</p>
+        <ul class="tags" aria-label="Technologies"><li>Llama 3</li><li>QLoRA</li><li>Python</li><li>Flask</li><li>React</li><li>Ionic</li><li>Firebase</li></ul>
+        <p><a class="link" href="https://dentaltrain.netlify.app/" target="_blank" rel="noopener">Open the app</a> &middot; <a class="link" href="https://github.com/maguianca/DentalTrain" target="_blank" rel="noopener">GitHub</a></p>
+      </div>
+      <img src="/logos/dentaltrain.webp" alt="DentalTrain logo" width="480" height="480" />
+    </article>
+    <article class="paper project">
+      <div>
+        <h2>EndoXAI</h2>
+        <p class="desc">A menstrual calendar with period predictions and symptom logging, an explainable endometriosis risk score with trends, and a PDF report.</p>
+        <ul class="tags" aria-label="Technologies"><li>Random Forest</li><li>scikit-learn</li><li>SHAP</li><li>Flask</li><li>React</li><li>Ionic</li><li>Firebase</li></ul>
+        <p><a class="link" href="https://endoxai.ancamagui.dev/" target="_blank" rel="noopener">Open the app</a> &middot; <a class="link" href="https://github.com/maguianca/endoXAI" target="_blank" rel="noopener">GitHub</a></p>
+      </div>
+      <img src="/logos/endoxai.webp" alt="EndoXAI logo" width="480" height="480" />
+    </article>
   </main>
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>

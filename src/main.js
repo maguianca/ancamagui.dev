@@ -16,7 +16,7 @@ const TAU = Math.PI * 2;
 let W = innerWidth, H = innerHeight, mobile = W < 700;
 // render sharply, but never more than about 3 million pixels, so big screens stay smooth
 let ease = 1;   // lowered step by step if the device cannot keep up
-const pickQuality = () => Math.max(0.6, Math.min(devicePixelRatio || 1, mobile ? 1.25 : 1.5, Math.sqrt(3e6 / (W * H))) * ease);
+const pickQuality = () => Math.max(0.6, Math.min(devicePixelRatio || 1, backdrop ? 1 : mobile ? 1.25 : 1.5, Math.sqrt(3e6 / (W * H))) * ease);
 let quality = pickQuality();
 const calm = {}, moon = {};
 
