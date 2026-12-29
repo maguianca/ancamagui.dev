@@ -1,5 +1,9 @@
 import { createRenderer, MAX_RIPPLES } from "./renderer.js";
+import { inject } from "@vercel/analytics";
 import pictures from "./atlas.json";
+
+// counts visits in Vercel, on the live site only
+if (import.meta.env.PROD) inject({ mode: "production" });
 
 const canvas = document.getElementById("sea");
 const moonBtn = document.getElementById("moon");

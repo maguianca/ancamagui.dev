@@ -13,6 +13,7 @@
     "vite": "^8.4.6"
   },
   "dependencies": {
-    "@fontsource/instrument-serif": "^6.0.0"
+    "@fontsource/instrument-serif": "^6.0.0",
+    "@vercel/analytics": "^2.0.1"
   }
 }
